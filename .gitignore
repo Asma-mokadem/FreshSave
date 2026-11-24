@@ -1,0 +1,25 @@
+@'
+# Maven / Java
+target/
+*.class
+*.jar
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Android
+.gradle/
+build/
+local.properties
+captures/
+
+# Secrets : ne jamais versionner (on versionnera .env.example)
+.env
+
+# Systeme
+Thumbs.db
+.DS_Store
+'@ | Set-Content -Path .gitignore -Encoding ascii
