@@ -5,6 +5,9 @@ target/
 *.jar
 *.log
 
+# Exception : le wrapper Gradle d'Android doit etre versionne
+!gradle/wrapper/gradle-wrapper.jar
+
 # IDE
 .idea/
 *.iml
@@ -16,7 +19,7 @@ build/
 local.properties
 captures/
 
-# Secrets : ne jamais versionner (on versionnera .env.example)
+# Secrets : ne jamais versionner (on versionne .env.example)
 .env
 
 # Systeme
