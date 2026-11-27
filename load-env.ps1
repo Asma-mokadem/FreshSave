@@ -1,9 +1,15 @@
-param([ValidateSet("food","alert","advice")][string]$Service = "food")
+param([ValidateSet("food","alert","advice","gateway")][string]$Service = "food")
 
 Get-Content "$PSScriptRoot\.env" | ForEach-Object {
   if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
     Set-Item -Path ("Env:" + $matches[1]) -Value $matches[2]
   }
+}
+
+if ($Service -eq "gateway") {
+  $env:SERVER_PORT = $env:GATEWAY_HOST_PORT
+  Write-Host "Variables chargees pour 'gateway' -> port $($env:SERVER_PORT), Food Service : $($env:FOOD_SERVICE_URI)"
+  return
 }
 
 switch ($Service) {
