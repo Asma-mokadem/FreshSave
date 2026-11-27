@@ -1,0 +1,8 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://freshsave.com/advice/ws">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <ws:GetAdviceByFoodTypeRequest>
+      <ws:foodCategory>PIZZA</ws:foodCategory>
+    </ws:GetAdviceByFoodTypeRequest>
+  </soapenv:Body>
+</soapenv:Envelope>
