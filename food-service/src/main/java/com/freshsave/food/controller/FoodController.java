@@ -1,5 +1,8 @@
 package com.freshsave.food.controller;
 
+import com.freshsave.food.dto.AdviceResponse;
+import com.freshsave.food.dto.AlertResponse;
+import com.freshsave.food.dto.FoodCreationResponse;
 import com.freshsave.food.dto.FoodRequest;
 import com.freshsave.food.dto.FoodResponse;
 import com.freshsave.food.service.FoodService;
@@ -38,13 +41,25 @@ public class FoodController {
         return foodService.findExpiring(days);
     }
 
+    /** Facade REST : interroge Alert Service en gRPC. */
+    @GetMapping("/alerts")
+    public List<AlertResponse> getAlerts(@RequestParam(defaultValue = "false") boolean onlyPending) {
+        return foodService.getAlerts(onlyPending);
+    }
+
+    /** Facade REST : interroge Advice Service en SOAP. */
+    @GetMapping("/advice")
+    public List<AdviceResponse> getAdvice(@RequestParam(required = false) String category) {
+        return foodService.getAdvice(category);
+    }
+
     @GetMapping("/{id}")
     public FoodResponse getById(@PathVariable Long id) {
         return foodService.findById(id);
     }
 
     @PostMapping
-    public ResponseEntity<FoodResponse> create(@Valid @RequestBody FoodRequest request) {
+    public ResponseEntity<FoodCreationResponse> create(@Valid @RequestBody FoodRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(foodService.create(request));
     }
 

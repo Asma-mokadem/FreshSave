@@ -16,12 +16,57 @@ spring:
 freshsave:
   alert:
     threshold-days: ${FRESHSAVE_ALERT_THRESHOLD_DAYS:3}
+    deadline-ms: 2000
+    retry-delay-ms: ${FRESHSAVE_ALERT_RETRY_DELAY_MS:60000}
+  advice:
+    soap-url: ${ADVICE_SOAP_URL:http://localhost:8083/ws}
+    timeout-ms: 2000
+
+grpc:
+  client:
+    alert-service:
+      address: static://${ALERT_GRPC_HOST:localhost}:${ALERT_GRPC_PORT:9090}
+      negotiation-type: plaintext
+
+resilience4j:
+  retry:
+    instances:
+      alertService:
+        max-attempts: 2
+        wait-duration: 300ms
+        retry-exceptions:
+          - com.freshsave.food.exception.RemoteServiceUnavailableException
+      adviceService:
+        max-attempts: 2
+        wait-duration: 300ms
+        retry-exceptions:
+          - com.freshsave.food.exception.RemoteServiceUnavailableException
+  circuitbreaker:
+    instances:
+      alertService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 6
+        minimum-number-of-calls: 3
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 2
+        record-exceptions:
+          - com.freshsave.food.exception.RemoteServiceUnavailableException
+      adviceService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 6
+        minimum-number-of-calls: 3
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 20s
+        permitted-number-of-calls-in-half-open-state: 2
+        record-exceptions:
+          - com.freshsave.food.exception.RemoteServiceUnavailableException
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,circuitbreakers
 
 springdoc:
   swagger-ui:

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://freshsave.com/advice/ws"
+           targetNamespace="http://freshsave.com/advice/ws"
+           elementFormDefault="qualified">
+
+    <xs:complexType name="AdviceItem">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long"/>
+            <xs:element name="foodCategory" type="xs:string"/>
+            <xs:element name="title" type="xs:string"/>
+            <xs:element name="description" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- Operation 1 : GetAdviceByFoodType -->
+    <xs:element name="GetAdviceByFoodTypeRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="foodCategory" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetAdviceByFoodTypeResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="adviceList" type="tns:AdviceItem" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Operation 2 : GetAllAdvice -->
+    <xs:element name="GetAllAdviceRequest">
+        <xs:complexType/>
+    </xs:element>
+
+    <xs:element name="GetAllAdviceResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="adviceList" type="tns:AdviceItem" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

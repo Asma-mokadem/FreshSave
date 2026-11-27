@@ -11,4 +11,6 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
     List<Food> findAllByOrderByExpirationDateAsc();
 
     List<Food> findByExpirationDateLessThanEqualOrderByExpirationDateAsc(LocalDate limit);
+
+    List<Food> findByAlertSyncPendingTrue();
 }

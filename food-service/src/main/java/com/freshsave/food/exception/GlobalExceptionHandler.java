@@ -1,6 +1,7 @@
 package com.freshsave.food.exception;
 
 import com.freshsave.food.dto.ApiErrorResponse;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +62,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest req) {
         return build(HttpStatus.METHOD_NOT_ALLOWED, "Methode HTTP non supportee sur cette URL", req, List.of());
+    }
+
+    @ExceptionHandler(RemoteServiceUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleRemoteUnavailable(RemoteServiceUnavailableException ex, HttpServletRequest req) {
+        log.warn("Service distant indisponible : {}", ex.getMessage());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service distant indisponible, reessayez plus tard", req, List.of());
+    }
+
+    @ExceptionHandler(CallNotPermittedException.class)
+    public ResponseEntity<ApiErrorResponse> handleCircuitOpen(CallNotPermittedException ex, HttpServletRequest req) {
+        log.warn("Circuit Breaker ouvert : {}", ex.getMessage());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service distant temporairement indisponible (circuit ouvert)", req, List.of());
     }
 
     @ExceptionHandler(DataAccessException.class)

@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package com.freshsave.alert.grpc.v1;
+
+option java_multiple_files = true;
+option java_package = "com.freshsave.alert.grpc.v1";
+option java_outer_classname = "AlertServiceProto";
+
+enum AlertStatus {
+  ALERT_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  ACKNOWLEDGED = 2;
+  EXPIRED = 3;
+}
+
+message AlertMessage {
+  int64 id = 1;
+  int64 food_id = 2;
+  string food_name = 3;
+  string message = 4;
+  string alert_date = 5;
+  string expiration_date = 6;
+  AlertStatus status = 7;
+  string created_at = 8;
+}
+
+message CreateExpiryAlertRequest {
+  int64 food_id = 1;
+  string food_name = 2;
+  string expiration_date = 3; // Format ISO YYYY-MM-DD
+  int32 threshold_days = 4;
+}
+
+message CreateExpiryAlertResponse {
+  AlertMessage alert = 1;
+  bool duplicate_prevented = 2;
+}
+
+message GetAlertsRequest {
+  bool only_pending = 1;
+}
+
+message GetAlertsResponse {
+  repeated AlertMessage alerts = 1;
+}
+
+message StreamAlertsRequest {
+  int32 max_days_remaining = 1;
+}
+
+service AlertGrpcService {
+  // 1. Unary : creation d'une alerte avec detection de doublons
+  rpc CreateExpiryAlert (CreateExpiryAlertRequest) returns (CreateExpiryAlertResponse);
+
+  // 2. Unary : consultation de la liste des alertes
+  rpc GetExpiryAlerts (GetAlertsRequest) returns (GetAlertsResponse);
+
+  // 3. Server Streaming : diffusion des alertes urgentes
+  rpc StreamExpiryAlerts (StreamAlertsRequest) returns (stream AlertMessage);
+}
