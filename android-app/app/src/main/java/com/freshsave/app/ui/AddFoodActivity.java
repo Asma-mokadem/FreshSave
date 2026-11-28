@@ -20,6 +20,7 @@ import com.freshsave.app.model.FoodRequest;
 import com.freshsave.app.model.FoodResponse;
 import com.freshsave.app.network.RetrofitClient;
 import com.freshsave.app.util.CategoryUtils;
+import com.freshsave.app.util.NotificationHelper;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.Calendar;
@@ -149,6 +150,7 @@ public class AddFoodActivity extends AppCompatActivity {
             public void onResponse(@NonNull Call<FoodResponse> call, @NonNull Response<FoodResponse> response) {
                 resetSaveButton();
                 if (response.isSuccessful() && response.body() != null) {
+                    notifyIfAlertCreated(response.body());
                     showResultDialog(response.body());
                 } else if (response.code() == 400) {
                     showMessage("Donnees refusees par le serveur (400)");
@@ -163,6 +165,16 @@ public class AddFoodActivity extends AppCompatActivity {
                 showMessage("Serveur inaccessible, verifiez votre connexion");
             }
         });
+    }
+
+    /** Notification locale uniquement quand une nouvelle alerte vient d'etre creee. */
+    private void notifyIfAlertCreated(FoodResponse body) {
+        if ("CREATED".equals(body.getAlertStatus()) && body.getFood() != null) {
+            NotificationHelper.showExpiryNotification(
+                    getApplicationContext(),
+                    body.getFood().getName(),
+                    body.getFood().getExpirationDate());
+        }
     }
 
     private void updateFood(FoodRequest request) {
