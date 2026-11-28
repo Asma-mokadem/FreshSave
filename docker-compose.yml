@@ -1,0 +1,161 @@
+name: freshsave
+
+services:
+  # ===================== BASES DE DONNEES (1 par service) =====================
+  postgres-food:
+    image: postgres:16-alpine
+    container_name: freshsave-db-food
+    environment:
+      POSTGRES_DB: ${FOOD_DB_NAME:-food_db}
+      POSTGRES_USER: ${POSTGRES_USER:-freshsave}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes:
+      - food_pgdata:/var/lib/postgresql/data
+    networks:
+      - freshsave-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-alert:
+    image: postgres:16-alpine
+    container_name: freshsave-db-alert
+    environment:
+      POSTGRES_DB: ${ALERT_DB_NAME:-alert_db}
+      POSTGRES_USER: ${POSTGRES_USER:-freshsave}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes:
+      - alert_pgdata:/var/lib/postgresql/data
+    networks:
+      - freshsave-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-advice:
+    image: postgres:16-alpine
+    container_name: freshsave-db-advice
+    environment:
+      POSTGRES_DB: ${ADVICE_DB_NAME:-advice_db}
+      POSTGRES_USER: ${POSTGRES_USER:-freshsave}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes:
+      - advice_pgdata:/var/lib/postgresql/data
+    networks:
+      - freshsave-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===================== MICROSERVICES =====================
+  alert-service:
+    build: ./alert-service
+    container_name: freshsave-alert-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-alert:5432/${ALERT_DB_NAME:-alert_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-freshsave}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_PORT: 8082
+      GRPC_SERVER_PORT: 9090
+    depends_on:
+      postgres-alert:
+        condition: service_healthy
+    networks:
+      - freshsave-net
+    ports:
+      - "${ALERT_HTTP_HOST_PORT:-8082}:8082"
+      - "${ALERT_GRPC_HOST_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  advice-service:
+    build: ./advice-service
+    container_name: freshsave-advice-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-advice:5432/${ADVICE_DB_NAME:-advice_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-freshsave}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_PORT: 8083
+    depends_on:
+      postgres-advice:
+        condition: service_healthy
+    networks:
+      - freshsave-net
+    ports:
+      - "${ADVICE_HOST_PORT:-8083}:8083"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  food-service:
+    build: ./food-service
+    container_name: freshsave-food-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-food:5432/${FOOD_DB_NAME:-food_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-freshsave}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_PORT: 8081
+      ALERT_GRPC_HOST: alert-service
+      ALERT_GRPC_PORT: 9090
+      ADVICE_SOAP_URL: http://advice-service:8083/ws
+      FRESHSAVE_ALERT_THRESHOLD_DAYS: ${FRESHSAVE_ALERT_THRESHOLD_DAYS:-3}
+      FRESHSAVE_ALERT_RETRY_DELAY_MS: ${FRESHSAVE_ALERT_RETRY_DELAY_MS:-60000}
+    depends_on:
+      postgres-food:
+        condition: service_healthy
+      alert-service:
+        condition: service_healthy
+      advice-service:
+        condition: service_healthy
+    networks:
+      - freshsave-net
+    ports:
+      - "${FOOD_HOST_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: freshsave-api-gateway
+    environment:
+      SERVER_PORT: 8080
+      FOOD_SERVICE_URI: http://food-service:8081
+    depends_on:
+      food-service:
+        condition: service_healthy
+    networks:
+      - freshsave-net
+    ports:
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+networks:
+  freshsave-net:
+    driver: bridge
+
+volumes:
+  food_pgdata:
+  alert_pgdata:
+  advice_pgdata:
