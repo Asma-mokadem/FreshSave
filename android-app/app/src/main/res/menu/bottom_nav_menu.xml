@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_dashboard"
+        android:icon="@drawable/ic_home"
+        android:title="Accueil" />
+    <item
+        android:id="@+id/nav_fridge"
+        android:icon="@drawable/ic_fridge"
+        android:title="Frigo" />
+    <item
+        android:id="@+id/nav_alerts"
+        android:icon="@drawable/ic_alert"
+        android:title="Alertes" />
+    <item
+        android:id="@+id/nav_advice"
+        android:icon="@drawable/ic_advice"
+        android:title="Conseils" />
+</menu>
