@@ -1,12 +1,11 @@
-@'
 # Maven / Java
 target/
 *.class
 *.jar
 *.log
 
-# Exception : le wrapper Gradle d'Android doit etre versionne
-!gradle/wrapper/gradle-wrapper.jar
+# Exception : le wrapper Gradle d'Android doit etre versionne (a tout niveau)
+!**/gradle/wrapper/gradle-wrapper.jar
 
 # IDE
 .idea/
@@ -25,4 +24,3 @@ captures/
 # Systeme
 Thumbs.db
 .DS_Store
-'@ | Set-Content -Path .gitignore -Encoding ascii
