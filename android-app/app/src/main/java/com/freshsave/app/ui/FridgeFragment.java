@@ -6,9 +6,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -41,6 +43,24 @@ public class FridgeFragment extends Fragment {
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         recycler.setAdapter(adapter);
 
+        adapter.setListener(new FoodAdapter.OnFoodActionListener() {
+            @Override
+            public void onEdit(FoodItem food) {
+                Intent intent = new Intent(requireContext(), AddFoodActivity.class);
+                intent.putExtra(AddFoodActivity.EXTRA_ID, food.getId());
+                intent.putExtra(AddFoodActivity.EXTRA_NAME, food.getName());
+                intent.putExtra(AddFoodActivity.EXTRA_CATEGORY, food.getCategory());
+                intent.putExtra(AddFoodActivity.EXTRA_QUANTITY, food.getQuantity());
+                intent.putExtra(AddFoodActivity.EXTRA_DATE, food.getExpirationDate());
+                startActivity(intent);
+            }
+
+            @Override
+            public void onDelete(FoodItem food) {
+                confirmDelete(food);
+            }
+        });
+
         FloatingActionButton fab = view.findViewById(R.id.fabAdd);
         fab.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AddFoodActivity.class)));
@@ -51,6 +71,44 @@ public class FridgeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         loadFoods();
+    }
+
+    private void confirmDelete(FoodItem food) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Supprimer l'aliment")
+                .setMessage("Supprimer definitivement \"" + food.getName() + "\" ?")
+                .setNegativeButton("Annuler", null)
+                .setPositiveButton("Supprimer", (dialog, which) -> deleteFood(food))
+                .show();
+    }
+
+    private void deleteFood(FoodItem food) {
+        RetrofitClient.getApiService().deleteFood(food.getId()).enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if (!isAdded()) {
+                    return;
+                }
+                if (response.isSuccessful()) {
+                    Toast.makeText(requireContext(), "Aliment supprime", Toast.LENGTH_SHORT).show();
+                } else if (response.code() == 404) {
+                    Toast.makeText(requireContext(), "Aliment deja supprime", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(requireContext(),
+                            "Erreur serveur (code " + response.code() + ")", Toast.LENGTH_LONG).show();
+                }
+                loadFoods();
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                if (!isAdded()) {
+                    return;
+                }
+                Toast.makeText(requireContext(),
+                        "Serveur inaccessible, verifiez votre connexion", Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void loadFoods() {

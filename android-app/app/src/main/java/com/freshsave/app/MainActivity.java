@@ -5,6 +5,7 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+import com.freshsave.app.ui.DashboardFragment;
 import com.freshsave.app.ui.FridgeFragment;
 import com.freshsave.app.ui.PlaceholderFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -21,7 +22,7 @@ public class MainActivity extends AppCompatActivity {
             int id = item.getItemId();
             Fragment fragment;
             if (id == R.id.nav_dashboard) {
-                fragment = PlaceholderFragment.newInstance("Tableau de bord : prevu en sous-etape 8.3");
+                fragment = new DashboardFragment();
             } else if (id == R.id.nav_fridge) {
                 fragment = new FridgeFragment();
             } else if (id == R.id.nav_alerts) {
@@ -36,7 +37,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         if (savedInstanceState == null) {
-            nav.setSelectedItemId(R.id.nav_fridge);
+            nav.setSelectedItemId(R.id.nav_dashboard);
         }
     }
 }

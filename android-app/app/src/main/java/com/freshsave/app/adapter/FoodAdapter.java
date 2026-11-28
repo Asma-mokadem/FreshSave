@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -18,11 +19,22 @@ import java.util.List;
 
 public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder> {
 
+    public interface OnFoodActionListener {
+        void onEdit(FoodItem food);
+
+        void onDelete(FoodItem food);
+    }
+
     private static final int GREEN = Color.parseColor("#2E7D32");
     private static final int ORANGE = Color.parseColor("#EF6C00");
     private static final int RED = Color.parseColor("#C62828");
 
     private final List<FoodItem> items = new ArrayList<>();
+    private OnFoodActionListener listener;
+
+    public void setListener(OnFoodActionListener listener) {
+        this.listener = listener;
+    }
 
     public void setItems(List<FoodItem> newItems) {
         items.clear();
@@ -65,6 +77,17 @@ public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder
         holder.txtDays.setText(daysText);
         holder.txtDays.setTextColor(color);
         holder.viewBadge.setBackgroundColor(color);
+
+        holder.btnEdit.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onEdit(food);
+            }
+        });
+        holder.btnDelete.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onDelete(food);
+            }
+        });
     }
 
     @Override
@@ -77,6 +100,8 @@ public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder
         final TextView txtName;
         final TextView txtDetails;
         final TextView txtDays;
+        final Button btnEdit;
+        final Button btnDelete;
 
         FoodViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -84,6 +109,8 @@ public class FoodAdapter extends RecyclerView.Adapter<FoodAdapter.FoodViewHolder
             txtName = itemView.findViewById(R.id.txtName);
             txtDetails = itemView.findViewById(R.id.txtDetails);
             txtDays = itemView.findViewById(R.id.txtDays);
+            btnEdit = itemView.findViewById(R.id.btnEdit);
+            btnDelete = itemView.findViewById(R.id.btnDelete);
         }
     }
 }

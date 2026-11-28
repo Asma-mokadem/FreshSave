@@ -2,11 +2,12 @@ package com.freshsave.app.ui;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -14,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.freshsave.app.R;
 import com.freshsave.app.model.AdviceItem;
+import com.freshsave.app.model.FoodItem;
 import com.freshsave.app.model.FoodRequest;
 import com.freshsave.app.model.FoodResponse;
 import com.freshsave.app.network.RetrofitClient;
@@ -29,18 +31,26 @@ import retrofit2.Response;
 
 public class AddFoodActivity extends AppCompatActivity {
 
+    public static final String EXTRA_ID = "food_id";
+    public static final String EXTRA_NAME = "food_name";
+    public static final String EXTRA_CATEGORY = "food_category";
+    public static final String EXTRA_QUANTITY = "food_quantity";
+    public static final String EXTRA_DATE = "food_date";
+
     private EditText editName;
     private EditText editQuantity;
     private Spinner spinnerCategory;
     private Button btnPickDate;
     private Button btnSave;
     private String selectedDate = null;
+    private long editId = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_food);
 
+        TextView txtTitle = findViewById(R.id.txtTitle);
         editName = findViewById(R.id.editName);
         editQuantity = findViewById(R.id.editQuantity);
         spinnerCategory = findViewById(R.id.spinnerCategory);
@@ -53,17 +63,47 @@ public class AddFoodActivity extends AppCompatActivity {
         categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerCategory.setAdapter(categoryAdapter);
 
+        editId = getIntent().getLongExtra(EXTRA_ID, -1);
+        if (isEditMode()) {
+            txtTitle.setText("Modifier un aliment");
+            editName.setText(getIntent().getStringExtra(EXTRA_NAME));
+            editQuantity.setText(String.valueOf(getIntent().getIntExtra(EXTRA_QUANTITY, 1)));
+            selectedDate = getIntent().getStringExtra(EXTRA_DATE);
+            btnPickDate.setText("Date d'expiration : " + selectedDate);
+            String category = getIntent().getStringExtra(EXTRA_CATEGORY);
+            for (int i = 0; i < CategoryUtils.VALUES.length; i++) {
+                if (CategoryUtils.VALUES[i].equals(category)) {
+                    spinnerCategory.setSelection(i);
+                }
+            }
+        }
+
         btnPickDate.setOnClickListener(v -> showDatePicker());
         btnSave.setOnClickListener(v -> saveFood());
         btnCancel.setOnClickListener(v -> finish());
     }
 
+    private boolean isEditMode() {
+        return editId > 0;
+    }
+
     private void showDatePicker() {
         Calendar c = Calendar.getInstance();
-        new DatePickerDialog(this, (view, year, month, day) -> {
-            selectedDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
+        int year = c.get(Calendar.YEAR);
+        int month = c.get(Calendar.MONTH);
+        int day = c.get(Calendar.DAY_OF_MONTH);
+        if (selectedDate != null) {
+            String[] p = selectedDate.split("-");
+            if (p.length == 3) {
+                year = Integer.parseInt(p[0]);
+                month = Integer.parseInt(p[1]) - 1;
+                day = Integer.parseInt(p[2]);
+            }
+        }
+        new DatePickerDialog(this, (view, y, m, d) -> {
+            selectedDate = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
             btnPickDate.setText("Date d'expiration : " + selectedDate);
-        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+        }, year, month, day).show();
     }
 
     private void saveFood() {
@@ -96,6 +136,14 @@ public class AddFoodActivity extends AppCompatActivity {
         btnSave.setEnabled(false);
         btnSave.setText("Envoi en cours...");
 
+        if (isEditMode()) {
+            updateFood(request);
+        } else {
+            createFood(request);
+        }
+    }
+
+    private void createFood(FoodRequest request) {
         RetrofitClient.getApiService().createFood(request).enqueue(new Callback<FoodResponse>() {
             @Override
             public void onResponse(@NonNull Call<FoodResponse> call, @NonNull Response<FoodResponse> response) {
@@ -111,6 +159,31 @@ public class AddFoodActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(@NonNull Call<FoodResponse> call, @NonNull Throwable t) {
+                resetSaveButton();
+                showMessage("Serveur inaccessible, verifiez votre connexion");
+            }
+        });
+    }
+
+    private void updateFood(FoodRequest request) {
+        RetrofitClient.getApiService().updateFood(editId, request).enqueue(new Callback<FoodItem>() {
+            @Override
+            public void onResponse(@NonNull Call<FoodItem> call, @NonNull Response<FoodItem> response) {
+                resetSaveButton();
+                if (response.isSuccessful()) {
+                    Toast.makeText(AddFoodActivity.this, "Aliment modifie", Toast.LENGTH_SHORT).show();
+                    finish();
+                } else if (response.code() == 404) {
+                    showMessage("Aliment introuvable (deja supprime ?)");
+                } else if (response.code() == 400) {
+                    showMessage("Donnees refusees par le serveur (400)");
+                } else {
+                    showMessage("Erreur serveur (code " + response.code() + ")");
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<FoodItem> call, @NonNull Throwable t) {
                 resetSaveButton();
                 showMessage("Serveur inaccessible, verifiez votre connexion");
             }

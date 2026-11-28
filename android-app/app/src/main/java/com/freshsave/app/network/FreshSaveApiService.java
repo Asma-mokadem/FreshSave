@@ -37,6 +37,9 @@ public interface FreshSaveApiService {
     @GET("api/v1/foods/alerts")
     Call<List<AlertItem>> getAlerts();
 
+    @GET("api/v1/foods/alerts")
+    Call<List<AlertItem>> getAlerts(@Query("onlyPending") boolean onlyPending);
+
     @GET("api/v1/foods/advice")
     Call<List<AdviceItem>> getAdviceByCategory(@Query("category") String category);
 }
