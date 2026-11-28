@@ -57,7 +57,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Modifier"
-                    android:textColor="#C62828"/>
+                    android:textColor="#03A9F4"/>
 
                 <Button
                     android:id="@+id/btnDelete"
