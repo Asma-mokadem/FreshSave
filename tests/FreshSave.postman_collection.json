@@ -1,0 +1,392 @@
+{
+    "variable":  [
+                     {
+                         "key":  "soon",
+                         "value":  ""
+                     },
+                     {
+                         "key":  "far",
+                         "value":  ""
+                     },
+                     {
+                         "key":  "foodId",
+                         "value":  ""
+                     },
+                     {
+                         "key":  "farId",
+                         "value":  ""
+                     }
+                 ],
+    "info":  {
+                 "name":  "FreshSave",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "event":  [
+                  {
+                      "script":  {
+                                     "exec":  [
+                                                  "const d = (n) =\u003e new Date(Date.now() + n*86400000).toISOString().slice(0,10);",
+                                                  "pm.collectionVariables.set(\"soon\", d(2));",
+                                                  "pm.collectionVariables.set(\"far\", d(20));"
+                                              ],
+                                     "type":  "text/javascript"
+                                 },
+                      "listen":  "prerequest"
+                  }
+              ],
+    "item":  [
+                 {
+                     "request":  {
+                                     "body":  {
+                                                  "raw":  "{\"name\":\"Lait Postman\",\"category\":\"DAIRY\",\"quantity\":2,\"expirationDate\":\"{{soon}}\"}",
+                                                  "mode":  "raw"
+                                              },
+                                     "method":  "POST",
+                                     "url":  "http://localhost:8088/api/v1/foods",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ]
+                                 },
+                     "name":  "01 Creer aliment expirant bientot (201 + alerte)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"201\", () =\u003e pm.response.to.have.status(201));",
+                                                                   "const j = pm.response.json();",
+                                                                   "pm.test(\"alerte CREATED ou DUPLICATE\", () =\u003e pm.expect([\"CREATED\",\"DUPLICATE_PREVENTED\"]).to.include(j.alertStatus));",
+                                                                   "pm.test(\"conseil SOAP present\", () =\u003e pm.expect(j.advice.length).to.be.above(0));",
+                                                                   "pm.collectionVariables.set(\"foodId\", j.food.id);"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "body":  {
+                                                  "raw":  "{\"name\":\"Poulet Postman\",\"category\":\"MEAT_FISH\",\"quantity\":1,\"expirationDate\":\"{{far}}\"}",
+                                                  "mode":  "raw"
+                                              },
+                                     "method":  "POST",
+                                     "url":  "http://localhost:8088/api/v1/foods",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ]
+                                 },
+                     "name":  "02 Creer aliment lointain (NOT_REQUIRED)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"201\", () =\u003e pm.response.to.have.status(201));",
+                                                                   "pm.test(\"NOT_REQUIRED\", () =\u003e pm.expect(pm.response.json().alertStatus).to.eql(\"NOT_REQUIRED\"));",
+                                                                   "pm.collectionVariables.set(\"farId\", pm.response.json().food.id);"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "03 Lister les aliments (200)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));",
+                                                                   "pm.test(\"tableau\", () =\u003e pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/{{foodId}}",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "04 Detail aliment (200)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/expiring?days=3",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "05 Aliments proches de la peremption (200)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "body":  {
+                                                  "raw":  "{\"name\":\"Lait Postman modifie\",\"category\":\"DAIRY\",\"quantity\":5,\"expirationDate\":\"{{soon}}\"}",
+                                                  "mode":  "raw"
+                                              },
+                                     "method":  "PUT",
+                                     "url":  "http://localhost:8088/api/v1/foods/{{foodId}}",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ]
+                                 },
+                     "name":  "06 Modifier aliment (200)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));",
+                                                                   "pm.test(\"quantite 5\", () =\u003e pm.expect(pm.response.json().quantity).to.eql(5));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/alerts",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "07 Alertes via gRPC (200)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/advice?category=DAIRY",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "08 Conseils DAIRY via SOAP (200)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));",
+                                                                   "pm.test(\"conseil laitier\", () =\u003e pm.expect(JSON.stringify(pm.response.json())).to.include(\"laitiers\"));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/advice",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "09 Tous les conseils (6)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"200\", () =\u003e pm.response.to.have.status(200));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/advice?category=PIZZA",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "10 Categorie inconnue (400)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"400\", () =\u003e pm.response.to.have.status(400));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "body":  {
+                                                  "raw":  "{\"name\":\"A\",\"category\":\"DAIRY\",\"quantity\":0,\"expirationDate\":\"{{far}}\"}",
+                                                  "mode":  "raw"
+                                              },
+                                     "method":  "POST",
+                                     "url":  "http://localhost:8088/api/v1/foods",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ]
+                                 },
+                     "name":  "11 Donnees invalides (400)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"400\", () =\u003e pm.response.to.have.status(400));",
+                                                                   "pm.test(\"details\", () =\u003e pm.expect(pm.response.json().details.length).to.be.above(0));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "GET",
+                                     "url":  "http://localhost:8088/api/v1/foods/99999999",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "12 Id inexistant (404)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"404\", () =\u003e pm.response.to.have.status(404));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "url":  "http://localhost:8088/api/v1/foods/{{foodId}}",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "13 Supprimer aliment (204)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"204\", () =\u003e pm.response.to.have.status(204));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "url":  "http://localhost:8088/api/v1/foods/{{farId}}",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "14 Supprimer aliment lointain (204)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"204\", () =\u003e pm.response.to.have.status(204));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 },
+                 {
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "url":  "http://localhost:8088/api/v1/foods/{{foodId}}",
+                                     "header":  [
+
+                                                ]
+                                 },
+                     "name":  "15 Supprimer a nouveau (404)",
+                     "event":  [
+                                   {
+                                       "script":  {
+                                                      "exec":  [
+                                                                   "pm.test(\"404\", () =\u003e pm.response.to.have.status(404));"
+                                                               ],
+                                                      "type":  "text/javascript"
+                                                  },
+                                       "listen":  "test"
+                                   }
+                               ]
+                 }
+             ]
+}
